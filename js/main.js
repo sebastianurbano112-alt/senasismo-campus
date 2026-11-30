@@ -517,3 +517,75 @@ $('#confirm-close').addEventListener('click', () => {
 });
 $('#draft-save').addEventListener('click',()=>{let action=$('#draft-action').value.trim();if(!action)return $('#draft-status').textContent='Escribe una instrucción de ejemplo.';draft={phase:$('#draft-phase').value,action,version:(draft?.version||0)+1,state:'borrador'};store.set('labDraft',JSON.stringify(draft));$('#draft-status').textContent='Borrador de prueba v'+draft.version+' guardado; no está aprobado ni publicado.'});$('#draft-review').addEventListener('click',()=>{if(!draft)return $('#draft-status').textContent='Primero crea un borrador de prueba.';draft.state='revision-simulada';store.set('labDraft',JSON.stringify(draft));$('#draft-status').textContent='Revisión registrada como ejercicio; no sustituye una revisión experta ni autoriza una alerta.'});$('#draft-publish').addEventListener('click',()=>{if(!draft||draft.state!=='revision-simulada')return $('#draft-status').textContent='Debes guardar y revisar el borrador de práctica.';draft.state='publicado-solo-en-practica';store.set('labDraft',JSON.stringify(draft));$('#draft-status').textContent='Versión '+draft.version+' mostrada solo en esta práctica: '+draft.action+' No se emitió un aviso real.'});
 $('#support-form').addEventListener('submit',()=>setTimeout(renderLab,50));$('#confirm').addEventListener('click',()=>setTimeout(renderLab,50));$('#clear-request').addEventListener('click',()=>{exercise=null;store.remove('labCase');renderLab()});renderLab();
+
+// HU05, HU07–HU12: herramientas de práctica; no conectan servicios oficiales.
+(() => {
+  const panel = document.createElement('div');
+  panel.className = 'sim-card';
+  panel.innerHTML = `<h3>Paquete de práctica sin conexión</h3>
+    <p>Guarda una copia verificada en este navegador. Es contenido de ejemplo, sin rutas oficiales ni traducción LSP.</p>
+    <button type="button" class="button secondary" id="pkg-save">Preparar paquete de práctica</button>
+    <button type="button" class="button secondary" id="pkg-view">Consultar paquete guardado</button>
+    <button type="button" class="button secondary" id="pkg-download">Descargar paquete para abrir sin conexión</button>
+    <p id="pkg-status" role="status" aria-live="polite"></p><div id="pkg-content" hidden></div>`;
+  document.querySelector('#simulador .simgrid').append(panel);
+  const original = {campus:'Campus Demo',version:'1.0',fecha:'2026-11-30',tipo:'Ejemplo académico',
+    texto:'Consulta las indicaciones oficiales de tu institución. Este material es una práctica y no sustituye el protocolo del campus.',
+    orientacion:'1. Identifica la señalización. 2. Consulta al personal responsable. 3. Usa los canales oficiales si necesitas apoyo.',
+    contactos:'No hay contactos oficiales incorporados.', lsp:'Recurso LSP aprobado no disponible.'};
+  const key = 'practicePackageV1';
+  const valid = p => p && p.campus === original.campus && p.version === original.version && p.fecha === original.fecha && p.tipo === original.tipo && p.texto === original.texto && p.orientacion === original.orientacion && p.contactos === original.contactos && p.lsp === original.lsp;
+  const status = document.querySelector('#pkg-status');
+  const read = () => { try { let p=JSON.parse(localStorage.getItem(key)); return valid(p)?p:null; } catch { return null; } };
+  document.querySelector('#pkg-save').addEventListener('click', () => {
+    try {
+      const candidate=JSON.stringify(original);
+      if (!valid(JSON.parse(candidate))) throw new Error('Paquete incompleto');
+      // Una única escritura sustituye la versión anterior solo tras comprobar la copia.
+      localStorage.setItem(key,candidate);
+      if (!read()) throw new Error('No se pudo comprobar');
+      status.textContent='Paquete de práctica íntegro guardado: Campus Demo, versión 1.0, 30/11/2026. Se consulta en este navegador mientras la página esté disponible.';
+    } catch { status.textContent='No se pudo completar o verificar el paquete. No se declara disponible sin conexión.'; }
+  });
+  document.querySelector('#pkg-view').addEventListener('click', () => {
+    const p=read(); const content=document.querySelector('#pkg-content');
+    if (!p) { content.hidden=true; status.textContent='No hay un paquete íntegro disponible. Prepáralo de nuevo.'; return; }
+    content.hidden=false; content.textContent=`${p.campus} · v${p.version} · ${p.fecha}. ${p.texto} Orientación: ${p.orientacion} ${p.contactos} ${p.lsp}`;
+    status.textContent='Paquete de práctica comprobado. No contiene recursos institucionales aprobados.';
+  });
+  document.querySelector('#pkg-download').addEventListener('click', () => {
+    const p=read();
+    if (!p) { status.textContent='Primero prepara y verifica el paquete.'; return; }
+    const safe = s => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const html='<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guía de práctica SeñaSismo</title><style>body{font:1.1rem/1.6 system-ui;max-width:45rem;margin:2rem auto;padding:0 1rem;color:#153c38}h1,h2{line-height:1.2}</style><h1>Guía de práctica SeñaSismo</h1><p><strong>Ejemplo académico. No utilizar como protocolo de emergencia.</strong></p><p>'+safe(p.campus)+' · versión '+safe(p.version)+' · '+safe(p.fecha)+'</p><h2>Información</h2><p>'+safe(p.texto)+'</p><h2>Orientación</h2><p>'+safe(p.orientacion)+'</p><h2>Contactos y LSP</h2><p>'+safe(p.contactos)+' '+safe(p.lsp)+'</p></html>';
+    const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    const a=document.createElement('a'); a.href=url; a.download='senasismo-guia-practica.html'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status.textContent='Descarga iniciada. Guarda el archivo y ábrelo directamente para consultar esta guía de ejemplo sin conexión.';
+  });
+
+  const exercise=document.createElement('div'); exercise.className='sim-card';
+  exercise.innerHTML=`<h3>Identificar avisos de ejemplo</h3><p>Solo práctica: ningún aviso de este ejercicio es real ni procede de una institución.</p>
+    <label for="demo-kind">Tipo de aviso simulado</label><select id="demo-kind"><option value="simulacro">Simulacro</option><option value="prueba">Prueba</option><option value="real">Representación de aviso real</option></select>
+    <label for="demo-age">Estado del aviso simulado</label><select id="demo-age"><option value="vigente">Vigente en el ejercicio</option><option value="vencido">Vencido en el ejercicio</option></select>
+    <button type="button" class="button secondary" id="demo-show">Mostrar aviso de ejemplo</button><button type="button" class="button secondary" id="demo-repeat">Repetir aviso de ejemplo</button>
+    <div id="demo-result" role="status" aria-live="polite"></div>`;
+  document.querySelector('#simulador .simgrid').append(exercise);
+  let lastKey='';
+  document.querySelector('#demo-show').addEventListener('click',()=>{
+    const kind=document.querySelector('#demo-kind').value, age=document.querySelector('#demo-age').value;
+    lastKey=kind+'|'+age+'|SIM-001|1';
+    const label={simulacro:'SIMULACRO',prueba:'PRUEBA',real:'REPRESENTACIÓN DE AVISO REAL'}[kind];
+    const result=document.querySelector('#demo-result'); result.replaceChildren();
+    const heading=document.createElement('h4'); heading.textContent=label+' — EJEMPLO, NO ES UNA ALERTA REAL';
+    const text=document.createElement('p'); text.textContent=age==='vencido'?'Aviso histórico de práctica: no se presenta una instrucción vigente. Consulta fuentes oficiales.':'Acción de ejemplo: consulta las indicaciones oficiales de tu campus.';
+    const meta=document.createElement('p'); meta.textContent='Campus Demo · Fuente ficticia · Evento SIM-001 · Versión 1 · Estado: '+(age==='vencido'?'vencido':'vigente en el ejercicio')+' · Hora local de práctica: '+new Date().toLocaleString('es-PE')+'. Sin conexión institucional.';
+    result.append(heading,text,meta);
+  });
+  document.querySelector('#demo-repeat').addEventListener('click',()=>{
+    const result=document.querySelector('#demo-result');
+    if (!lastKey) { result.textContent='Primero muestra un aviso de ejemplo.'; return; }
+    const message=document.createElement('p'); message.textContent='Aviso duplicado de práctica: se conserva la versión mostrada, sin crear otro aviso.'; result.append(message);
+  });
+  const primary=document.querySelector('#event-text'); primary.setAttribute('role','status'); primary.setAttribute('aria-live','polite');
+  const actionLabel=document.createElement('p'); actionLabel.textContent='Acción principal de práctica'; actionLabel.className='fine'; primary.before(actionLabel);
+})();
