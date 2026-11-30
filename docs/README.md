@@ -14,13 +14,13 @@ La página ofrece contenidos de preparación, una alerta de simulacro, orientaci
 
 ## Archivos
 
-- index.html: estructura, secciones y formulario.
-- style.css: presentación, foco visible y adaptación responsive.
-- app.js: validación, mensajes, preferencias y simulaciones locales.
+- pages/index.html: estructura, secciones y formulario.
+- css/styles.css: presentación, foco visible y adaptación responsive.
+- js/main.js: validación, mensajes, preferencias y simulaciones locales.
 
 ## Ejecución local
 
-Descarga los archivos y abre index.html en un navegador moderno o sirve el directorio con un servidor estático. No se requieren dependencias de instalación ni compilación.
+Descarga los archivos y abre pages/index.html en un navegador moderno o sirve el directorio con un servidor estático. No se requieren dependencias de instalación ni compilación.
 
 ## Publicación
 
